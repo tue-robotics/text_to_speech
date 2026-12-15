@@ -35,7 +35,9 @@ class TTS(Node):
         super().__init__("text_to_speech")
 
         # the active module (philips or festival)
-        self.tts_module: str = self.declare_parameter("tts_module", Parameter.Type.STRING).value or ""
+        self.tts_module: str = (
+            self.declare_parameter("tts_module", Parameter.Type.STRING).get_parameter_value().string_value
+        )
         self.character: str = self.declare_parameter("character", "Default").value
         self.language: str = self.declare_parameter("language", "us").value
         self.voice: str = self.declare_parameter("voice", "kyle").value
