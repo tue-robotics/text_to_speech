@@ -12,6 +12,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+from pathlib import Path
+
 import pytest
 from ament_mypy.main import main
 
@@ -28,4 +30,7 @@ def test_mypy() -> None:  # noqa: D103
         # There is a bug in mypy that manifests when this try/except import pattern is
         # used: https://github.com/python/mypy/issues/1153
         pytest.skip("This platform does not support mypy checking of importlib properly")
-    assert main(argv=["--config", "", "setup.py", "scripts", "test"]) == 0, "Found errors"
+    pkg_dir = Path(__file__).parent.parent
+    # The package's own configuration and files, also when run from another directory
+    paths = [(pkg_dir / path).as_posix() for path in ("setup.py", "scripts", "test")]
+    assert main(argv=["--config", (pkg_dir / "pyproject.toml").as_posix(), *paths]) == 0, "Found errors"
