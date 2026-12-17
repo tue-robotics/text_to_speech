@@ -25,3 +25,9 @@ played.
 `google_tts.py` replaces the ROS 1 `src/google_tts.py`: the same node name, `input` topic and `speak` service as
 `text_to_speech_node.py`, with Google TTS and a fallback to Festival. It plays the speech itself and ignores voice,
 character and emotion. `Speak` has a new field `slow`, used only by Google TTS.
+
+## New: actions
+
+`text_to_speech_interfaces/action/Speak` and `Play` are the action versions of the services, with the remaining time as
+feedback. No node serves them yet. `text_to_speech.queued_action_server.QueuedActionServer` is a base class for a
+server that executes its goals one at a time, in order of arrival.
