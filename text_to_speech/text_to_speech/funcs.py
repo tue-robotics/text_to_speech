@@ -1,4 +1,4 @@
-"""Generate speech with Festival or the Philips TTS, and play audio files."""
+"""Generate speech with Festival, the Philips TTS or Google TTS, and play audio files."""
 
 from __future__ import annotations
 
@@ -89,3 +89,17 @@ def philips_tts_to_file(  # noqa: PLR0913
         msg = f"Cannot create wav file for: {text!r}"
         raise TTSError(msg)
     logger.info(f".wav file created: {filename}")
+
+
+def google_tts_to_file(text: str, filename: Path, *, language: str, slow: bool) -> None:
+    """Write the speech of the text to an mp3 file with Google TTS, which needs an internet connection."""
+    from gtts import gTTS, gTTSError  # noqa: PLC0415, only needed for Google TTS
+
+    try:
+        gTTS(text, lang=language, slow=slow).save(filename.as_posix())
+    except AssertionError as e:
+        msg = f"Google TTS preprocessing of {text!r} resulted in an empty string"
+        raise TTSError(msg) from e
+    except (ValueError, RuntimeError, gTTSError) as e:
+        msg = f"Google TTS couldn't generate audio file '{filename}', because: {e}"
+        raise TTSError(msg) from e

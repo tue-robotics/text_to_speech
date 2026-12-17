@@ -21,3 +21,7 @@ empty.
 
 The Python helpers are in the `text_to_speech.funcs` module. They raise `TTSError` when speech can't be generated or
 played.
+
+`google_tts.py` replaces the ROS 1 `src/google_tts.py`: the same node name, `input` topic and `speak` service as
+`text_to_speech_node.py`, with Google TTS and a fallback to Festival. It plays the speech itself and ignores voice,
+character and emotion. `Speak` has a new field `slow`, used only by Google TTS.
