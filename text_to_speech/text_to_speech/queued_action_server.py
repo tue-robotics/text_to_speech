@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import time
 from abc import ABC, abstractmethod
 from collections import deque
 from typing import TYPE_CHECKING, Any
@@ -19,8 +20,8 @@ class QueuedActionServer(ABC):
     """Action server that queues its goals and executes them one at a time, in order of arrival.
 
     A subclass implements execute_cb, and optionally cancel_cb and generate_feedback. A goal that is canceled while it
-    waits in the queue is never executed. Run the node in a MultiThreadedExecutor, so a cancel request is handled while
-    a goal is executed.
+    waits in the queue is never executed, and is canceled right away. Run the node in a MultiThreadedExecutor, so a
+    cancel request is handled while a goal is executed.
     """
 
     def __init__(self, node: Node, action_type: Any, action_name: str, *, feedback_period: float = 0.2) -> None:  # noqa: ANN401
@@ -37,6 +38,8 @@ class QueuedActionServer(ABC):
         self._lock = threading.Lock()
         self._queue: deque[ServerGoalHandle] = deque()
         self._active: ServerGoalHandle | None = None
+        # The goal of which execute_cb runs, which cancel_cb may interrupt
+        self._executing: ServerGoalHandle | None = None
 
         callback_group = ReentrantCallbackGroup()
         self._server = ActionServer(
@@ -88,18 +91,43 @@ class QueuedActionServer(ABC):
             goal_handle.execute()
 
     def _cancel(self, goal_handle: ServerGoalHandle) -> CancelResponse:
-        if goal_handle is self.active_goal:
+        with self._lock:
+            executing = goal_handle is self._executing
+            queued = any(g is goal_handle for g in self._queue)
+            if queued:
+                self._queue.remove(goal_handle)
+        if queued:
+            # Finish it now, instead of when it would have been executed
+            goal_handle.execute(self._finish_canceled)
+        elif executing:
             self.cancel_cb(goal_handle)
         return CancelResponse.ACCEPT
 
+    def _finish_canceled(self, goal_handle: ServerGoalHandle) -> Any:  # noqa: ANN401
+        # The action server marks the goal as canceling right after _cancel returns
+        end = time.monotonic() + 1.0
+        while not goal_handle.is_cancel_requested and time.monotonic() < end:
+            time.sleep(0.001)
+        if goal_handle.is_cancel_requested:
+            goal_handle.canceled()
+        return self._action_type.Result()
+
     def _execute(self, goal_handle: ServerGoalHandle) -> Any:  # noqa: ANN401
         try:
-            if goal_handle.is_cancel_requested:
-                # Canceled while waiting in the queue
+            with self._lock:
+                canceled = goal_handle.is_cancel_requested
+                if not canceled:
+                    self._executing = goal_handle
+            if canceled:
+                # Canceled after it was taken from the queue, before it was executed
                 goal_handle.canceled()
                 return self._action_type.Result()
 
-            result = self.execute_cb(goal_handle)
+            try:
+                result = self.execute_cb(goal_handle)
+            finally:
+                with self._lock:
+                    self._executing = None
             if goal_handle.is_cancel_requested:
                 goal_handle.canceled()
             elif goal_handle.is_active:
@@ -125,7 +153,10 @@ class QueuedActionServer(ABC):
         """
 
     def cancel_cb(self, goal_handle: ServerGoalHandle) -> None:  # noqa: B027, an optional hook
-        """Interrupt the executing goal, e.g. stop playing. Called when it gets a cancel request."""
+        """Interrupt the executing goal, e.g. stop playing.
+
+        Called when the goal gets a cancel request while its execute_cb runs.
+        """
 
     def generate_feedback(self, goal_handle: ServerGoalHandle) -> Any:  # noqa: ANN401, ARG002
         """Return the feedback of the executing goal, or None to publish none. Called every feedback_period."""

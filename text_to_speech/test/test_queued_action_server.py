@@ -120,7 +120,7 @@ def test_goals_one_at_a_time_in_order(setup: tuple[RecordingServer, ActionClient
     server, client = setup
     goals = [send(client, name) for name in ("a", "b", "c")]
     wait_for(lambda: server.started == ["a"])
-    assert [g.request.audio_type for g in server.queued_goals] == ["b", "c"]
+    wait_for(lambda: [g.request.audio_type for g in server.queued_goals] == ["b", "c"])
 
     server.release.set()
     assert [result_status(g) for g in goals] == [GoalStatus.STATUS_SUCCEEDED] * 3
@@ -134,13 +134,16 @@ def test_cancel_queued_goal(setup: tuple[RecordingServer, ActionClient]) -> None
     server, client = setup
     a, b, c = (send(client, name) for name in ("a", "b", "c"))
     wait_for(lambda: server.started == ["a"])
+    wait_for(lambda: len(server.queued_goals) == 2)
 
     cancel = b.cancel_goal_async()
     wait_for(cancel.done)
+    # Canceled right away, while "a" is still executing
+    assert result_status(b) == GoalStatus.STATUS_CANCELED
+    assert [g.request.audio_type for g in server.queued_goals] == ["c"]
     server.release.set()
 
     assert result_status(a) == GoalStatus.STATUS_SUCCEEDED
-    assert result_status(b) == GoalStatus.STATUS_CANCELED
     assert result_status(c) == GoalStatus.STATUS_SUCCEEDED
     assert server.started == ["a", "c"]
     assert server.canceled == []
