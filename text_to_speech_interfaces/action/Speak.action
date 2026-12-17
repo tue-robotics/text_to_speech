@@ -1,0 +1,14 @@
+# Goal
+string sentence
+
+string language  # Only for Philips and Google TTS
+string character  # Only for Philips TTS
+string emotion  # Only for Philips TTS
+string voice  # Only for Philips TTS
+
+bool slow  # Only for Google TTS
+---
+# Result
+---
+# Feedback
+builtin_interfaces/Duration remaining_time

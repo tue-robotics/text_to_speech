@@ -2,7 +2,7 @@
 force-exclude = true
 line-length = 120
 output-format = "full"
-target-version = "py38"  # Should match the minumum version in pyproject.toml
+target-version = "py38"  # Should match python_requires in setup.py
 exclude = [
     ".git",
     ".mypy_cache",
@@ -134,6 +134,9 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "scripts/*" = [
     "INP001", # Executables, not a package
+]
+"text_to_speech/*" = [
+    "G004", # rclpy loggers take one formatted string, there is no lazy formatting
 ]
 "test/*" = [
     "D101", # Missing docstring in public class

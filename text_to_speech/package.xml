@@ -12,12 +12,15 @@
   <license>TODO</license>
 
   <exec_depend>festival</exec_depend>
+  <exec_depend>libsox-fmt-mp3</exec_depend>
+  <exec_depend>python3-gtts</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>sox</exec_depend>
   <exec_depend>std_msgs</exec_depend>
   <exec_depend>std_srvs</exec_depend>
   <exec_depend>text_to_speech_interfaces</exec_depend>
 
+  <test_depend>action_msgs</test_depend>
   <test_depend>ament_copyright</test_depend>
   <test_depend>ament_mypy</test_depend>
   <test_depend>ament_ruff</test_depend>
