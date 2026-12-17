@@ -135,6 +135,9 @@ ignore = [
 "scripts/*" = [
     "INP001", # Executables, not a package
 ]
+"text_to_speech/*" = [
+    "G004", # rclpy loggers take one formatted string, there is no lazy formatting
+]
 "test/*" = [
     "D101", # Missing docstring in public class
     "D102", # Missing docstring in public method

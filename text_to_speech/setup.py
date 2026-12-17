@@ -9,7 +9,7 @@ package_share = Path("share", package_name)
 setup(
     name=package_name,
     version="0.1.0",
-    packages=[],
+    packages=[package_name],
     data_files=[
         (
             Path("share", "ament_index", "resource_index", "packages").as_posix(),

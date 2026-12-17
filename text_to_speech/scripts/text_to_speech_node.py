@@ -7,8 +7,6 @@ The speech is played by the audio player, see player.py.
 from __future__ import annotations
 
 import re
-import shlex
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -20,6 +18,8 @@ from rclpy.node import Node
 from rclpy.parameter import Parameter
 from std_msgs.msg import String
 from text_to_speech_interfaces.srv import Play, Speak
+
+from text_to_speech.funcs import TTSError, festival_to_file, philips_tts_to_file
 
 OKBLUE = "\033[94m"
 ENDC = "\033[0m"
@@ -119,66 +119,36 @@ class TTS(Node):
 
     def do_tts_philips(self, req: Speak.Request) -> str:
         """Speak the sentence of the request with the Philips TTS."""
-        text = f"¬<{req.character}>\n"  # Add character
-        text += f"¬<speaker={req.language}_{req.voice}>\n"  # Add language + voice
-        text += f"¬<{req.emotion}>{req.sentence}"
-
         save_name = re.sub(r"(\W+| )", "", req.sentence) or "empty"
-
         with tempfile.TemporaryDirectory(prefix="text_to_speech_") as tmp_dir:
-            tmp_text_file = Path(tmp_dir, "speech_text.txt")
-            tmp_text_file.write_text(text, encoding="utf-8")
-            self.get_logger().info(f"File created: {tmp_text_file}")
+            filename = Path(tmp_dir, f"{save_name}.wav")
+            try:
+                philips_tts_to_file(
+                    req.sentence,
+                    filename,
+                    executable=self.executable,
+                    key=self.key,
+                    character=req.character,
+                    language=req.language,
+                    voice=req.voice,
+                    emotion=req.emotion,
+                    logger=self.get_logger(),
+                )
+            except TTSError as e:
+                self.get_logger().error(str(e))
+                return str(e)
 
-            save_filename = Path(tmp_dir, f"{save_name}.wav")
-            # The executable may include a launcher, e.g. 'wine ptts.exe'
-            command = [
-                *shlex.split(self.executable),
-                "-i",
-                str(tmp_text_file),
-                "-k",
-                self.key,
-                "-o",
-                str(save_filename),
-            ]
-            self.get_logger().info(f"Executing cmd: {shlex.join(command)}")
-
-            result = subprocess.run(command, capture_output=True, text=True, check=False)  # noqa: S603
-
-            if result.returncode != 0:
-                msg = f"Return code TTS Philips != 0: {result.stderr}"
-                self.get_logger().error(msg)
-                return msg
-
-            self.get_logger().info(f".wav file created: {save_filename}")
-
-            if not save_filename.is_file():
-                msg = f"Cannot create wav file for request: {req}"
-                self.get_logger().error(msg)
-                return msg
-
-            return self.play(save_filename, "wav", blocking_call=req.blocking_call)
+            return self.play(filename, "wav", blocking_call=req.blocking_call)
 
     def do_tts_festival(self, req: Speak.Request) -> str:
         """Speak the sentence of the request with festival."""
         with tempfile.TemporaryDirectory(prefix="text_to_speech_") as tmp_dir:
             filename = Path(tmp_dir, "festival.wav")
-
-            command = ["text2wave", "-o", str(filename)]
-            self.get_logger().info(f"{shlex.join(command)} < {req.sentence!r}")
-
-            result = subprocess.run(  # noqa: S603
-                command, input=f"{req.sentence}\n", capture_output=True, text=True, check=False
-            )
-
-            if result.stdout:
-                self.get_logger().warning(result.stdout)
-            if result.returncode != 0:
-                msg = f"Return code TTS Festival != 0: {result.stderr}"
-                self.get_logger().error(msg)
-                return msg
-            if result.stderr:
-                self.get_logger().error(f"TTS Festival: {result.stderr}")
+            try:
+                festival_to_file(req.sentence, filename, logger=self.get_logger())
+            except TTSError as e:
+                self.get_logger().error(str(e))
+                return str(e)
 
             return self.play(filename, "wav", blocking_call=req.blocking_call)
 
