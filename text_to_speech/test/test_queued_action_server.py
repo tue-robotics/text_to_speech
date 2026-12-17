@@ -104,6 +104,7 @@ def send(client: ActionClient, name: str, feedback: list[Any] | None = None) -> 
     )
     wait_for(future.done)
     goal_handle = future.result()
+    assert goal_handle is not None
     assert goal_handle.accepted
     return goal_handle
 
