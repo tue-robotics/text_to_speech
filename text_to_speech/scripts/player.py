@@ -62,7 +62,7 @@ class Player(Node):
             f.write(bytes(req.audio_data))
             f.flush()
             try:
-                play_file(Path(f.name), pitch=req.pitch)
+                play_file(Path(f.name))
             except TTSError as e:
                 self.get_logger().error(str(e))
 

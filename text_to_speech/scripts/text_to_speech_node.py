@@ -158,7 +158,6 @@ class TTS(Node):
         play_req.audio_data = filename.read_bytes()
         play_req.audio_type = audio_type
         play_req.blocking_call = blocking_call
-        play_req.pitch = 0
 
         if not self.client_play.wait_for_service(timeout_sec=5.0):
             msg = f"Could not play sound: service '{self.client_play.service_name}' is not available"

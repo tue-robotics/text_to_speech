@@ -16,10 +16,10 @@ class TTSError(RuntimeError):
     """Speech could not be generated or played."""
 
 
-def play_file(filename: Path, *, pitch: int = 0) -> None:
+def play_file(filename: Path) -> None:
     """Play an audio file with sox, blocking until it is played."""
     err_code = subprocess.call(  # noqa: S603
-        ["play", filename.as_posix(), "pitch", str(pitch)],  # noqa: S607
+        ["play", filename.as_posix()],  # noqa: S607
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
