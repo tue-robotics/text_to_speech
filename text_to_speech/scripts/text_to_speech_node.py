@@ -6,7 +6,6 @@ The speech is played by the audio player, see player.py.
 
 from __future__ import annotations
 
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -119,9 +118,8 @@ class TTS(Node):
 
     def do_tts_philips(self, req: Speak.Request) -> str:
         """Speak the sentence of the request with the Philips TTS."""
-        save_name = re.sub(r"(\W+| )", "", req.sentence) or "empty"
         with tempfile.TemporaryDirectory(prefix="text_to_speech_") as tmp_dir:
-            filename = Path(tmp_dir, f"{save_name}.wav")
+            filename = Path(tmp_dir, "philips.wav")
             try:
                 philips_tts_to_file(
                     req.sentence,
