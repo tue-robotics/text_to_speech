@@ -18,6 +18,7 @@ setup(
         (package_share.as_posix(), ["package.xml"]),
     ],
     scripts=["scripts/google_tts.py", "scripts/play.py", "scripts/player.py", "scripts/text_to_speech_node.py"],
+    python_requires=">=3.8",
     install_requires=["setuptools"],
     zip_safe=True,
     maintainer="Janno Lunenburg",

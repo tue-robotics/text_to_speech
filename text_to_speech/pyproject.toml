@@ -2,7 +2,7 @@
 force-exclude = true
 line-length = 120
 output-format = "full"
-target-version = "py38"  # Should match the minumum version in pyproject.toml
+target-version = "py38"  # Should match python_requires in setup.py
 exclude = [
     ".git",
     ".mypy_cache",
