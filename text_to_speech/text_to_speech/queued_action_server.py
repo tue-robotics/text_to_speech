@@ -114,27 +114,31 @@ class QueuedActionServer(ABC):
 
     def _execute(self, goal_handle: ServerGoalHandle) -> Any:  # noqa: ANN401
         try:
-            with self._lock:
-                canceled = goal_handle.is_cancel_requested
-                if not canceled:
-                    self._executing = goal_handle
-            if canceled:
-                # Canceled after it was taken from the queue, before it was executed
-                goal_handle.canceled()
-                return self._action_type.Result()
-
-            try:
-                result = self.execute_cb(goal_handle)
-            finally:
-                with self._lock:
-                    self._executing = None
-            if goal_handle.is_cancel_requested:
-                goal_handle.canceled()
-            elif goal_handle.is_active:
-                goal_handle.succeed()
-            return result
+            return self._run(goal_handle)
         finally:
             self._start_next()
+
+    def _run(self, goal_handle: ServerGoalHandle) -> Any:  # noqa: ANN401
+        """Run execute_cb for the goal, unless it is canceled already, and set its terminal state."""
+        with self._lock:
+            canceled = goal_handle.is_cancel_requested
+            if not canceled:
+                self._executing = goal_handle
+        if canceled:
+            # Canceled after it was taken from the queue, before it was executed
+            goal_handle.canceled()
+            return self._action_type.Result()
+
+        try:
+            result = self.execute_cb(goal_handle)
+        finally:
+            with self._lock:
+                self._executing = None
+        if goal_handle.is_cancel_requested:
+            goal_handle.canceled()
+        elif goal_handle.is_active:
+            goal_handle.succeed()
+        return result
 
     def _publish_feedback(self) -> None:
         goal_handle = self.active_goal
