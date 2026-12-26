@@ -32,8 +32,6 @@ def main() -> int:
         req.audio_data = filename.read_bytes()
         req.blocking_call = False
 
-        req.pitch = 0
-
         future = client.call_async(req)
         rclpy.spin_until_future_complete(node, future)
         print(future.result())  # noqa: T201

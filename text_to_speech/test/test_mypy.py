@@ -32,5 +32,5 @@ def test_mypy() -> None:  # noqa: D103
         pytest.skip("This platform does not support mypy checking of importlib properly")
     pkg_dir = Path(__file__).parent.parent
     # The package's own configuration and files, also when run from another directory
-    paths = [(pkg_dir / path).as_posix() for path in ("setup.py", "scripts", "test")]
+    paths = [(pkg_dir / path).as_posix() for path in ("setup.py", "scripts", "test", "text_to_speech")]
     assert main(argv=["--config", (pkg_dir / "pyproject.toml").as_posix(), *paths]) == 0, "Found errors"

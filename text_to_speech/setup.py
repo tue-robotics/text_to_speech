@@ -9,7 +9,7 @@ package_share = Path("share", package_name)
 setup(
     name=package_name,
     version="0.1.0",
-    packages=[],
+    packages=[package_name],
     data_files=[
         (
             Path("share", "ament_index", "resource_index", "packages").as_posix(),
@@ -17,7 +17,8 @@ setup(
         ),
         (package_share.as_posix(), ["package.xml"]),
     ],
-    scripts=["scripts/play.py", "scripts/player.py", "scripts/text_to_speech_node.py"],
+    scripts=["scripts/google_tts.py", "scripts/play.py", "scripts/player.py", "scripts/text_to_speech_node.py"],
+    python_requires=">=3.8",
     install_requires=["setuptools"],
     zip_safe=True,
     maintainer="Janno Lunenburg",

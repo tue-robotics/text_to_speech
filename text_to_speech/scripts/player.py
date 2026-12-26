@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import subprocess
 import tempfile
 import threading
 import time
@@ -15,6 +14,8 @@ from rclpy.executors import ExternalShutdownException, MultiThreadedExecutor
 from rclpy.node import Node
 from std_srvs.srv import Empty
 from text_to_speech_interfaces.srv import Play
+
+from text_to_speech.funcs import TTSError, play_file
 
 SUPPORTED_AUDIO_TYPES = ("wav", "mp3", "oga")
 
@@ -60,15 +61,10 @@ class Player(Node):
         with tempfile.NamedTemporaryFile(suffix=f".{req.audio_type}") as f:
             f.write(bytes(req.audio_data))
             f.flush()
-            filename = Path(f.name)
-            err_code = subprocess.call(  # noqa: S603
-                ["play", filename.as_posix(), "pitch", str(req.pitch)],  # noqa: S607
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-            )
-
-        if err_code:
-            self.get_logger().error(f"Could not play {filename}: return code: {err_code}")
+            try:
+                play_file(Path(f.name))
+            except TTSError as e:
+                self.get_logger().error(str(e))
 
     def step(self) -> None:
         """Play the first request of the buffer, unless the buffer is empty or audio is being played."""

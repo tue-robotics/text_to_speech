@@ -1,0 +1,8 @@
+# Goal
+string audio_type  # wav, mp3, oga
+uint8[] audio_data
+---
+# Result
+---
+# Feedback
+builtin_interfaces/Duration remaining_time
